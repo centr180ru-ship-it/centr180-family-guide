@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Сравнение двух смет на проживание · 180°</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#113b30;font:17px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:26px 4%}header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #bccbbb;padding-bottom:14px}
+b{font:bold 34px Arial;letter-spacing:-2px}small{font-size:14px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;line-height:1.06;margin:30px 0 14px}
+p{max-width:710px;margin:12px 0 20px}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article{background:#fffef8;border:1px solid #c5d3c5;border-radius:23px;padding:22px;min-width:0}
+h2{font-size:23px;margin:0}label{display:block;font-size:15px;margin-top:15px}input{font:inherit;font-size:18px;margin-top:4px;border:1px solid #92aa9d;background:white;border-radius:8px;padding:10px;width:100%;color:inherit}
+:focus-visible{outline:3px solid #328a68;outline-offset:2px}output{display:block;font-weight:650;background:#e9f2e6;border-radius:10px;padding:12px;margin-top:16px;overflow-wrap:anywhere}
+#summary{background:#183e33;color:#efffe0;padding:18px;border-radius:14px}button{font:inherit;background:#d4ff65;color:inherit;border:1px solid;border-radius:24px;padding:8px 19px;cursor:pointer}
+a{color:inherit;text-underline-offset:4px}footer{border-top:1px solid #bccbbb;padding-top:16px;font-size:15px}
+@media(max-width:640px){section{grid-template-columns:1fr}article{padding:16px}main{padding:18px 5%}header{gap:10px}footer{gap:12px}}
+</style>
+<main>
+<header><b>180°</b><small>Памятка для семьи · Сравнение расходов</small></header>
+<h1>Сколько стоит проживание<br>за одинаковый срок?</h1>
+<p>Введите суммы в рублях за одни и те же даты. Если платёж уже входит в базовую стоимость или его точно нет, укажите 0. Если сумма неизвестна, оставьте поле пустым.</p>
+<section></section>
+<output id="summary" aria-live="polite">Уточните все обязательные платежи по обеим сметам.</output>
+<p>Проверьте, одинаковы ли условия размещения, питание, число встреч и поддержка семьи. Сумма за весь срок может отличаться от первого платежа. Опции по желанию считайте отдельно.</p>
+<footer><button type="button">Очистить</button><a href="https://centr180.ru/prices/" target="_blank" rel="noopener noreferrer">Условия центра</a><a href="https://centr180.ru/blog/stoimost-kursa-reabilitatsii/" target="_blank" rel="noopener noreferrer">Разбор сметы</a><a href="https://centr180.ru/contacts/" target="_blank" rel="noopener noreferrer">Контакты</a></footer>
+<p><small>Расчёт выполняется на устройстве. Суммы никуда не отправляются. Ссылки откроют сайт центра.</small></p>
+</main>
+<script>
+const headings=['Базовая стоимость за весь срок','Обязательные разовые доплаты','Прочие обязательные доплаты'];
+const panels=['А','Б'].map(name=>{
+ const panel=document.createElement('article');document.querySelector('section').append(panel);
+ const title=document.createElement('h2');title.textContent='Предложение '+name;panel.append(title);
+ const fields=headings.map(t=>{
+  const label=document.createElement('label');label.textContent=t+',\u00a0₽';
+  const f=document.createElement('input');f.inputMode='decimal';f.autocomplete='off';f.placeholder='Уточнить';f.maxLength=16;
+  f.setAttribute('aria-label',name+' · '+t);label.append(f);panel.append(label);return f
+ });
+ const total=document.createElement('output');panel.append(total);return {fields,total}
+});
+const rub=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+function update(){
+ const totals=panels.map(({fields,total})=>{
+  const values=fields.map(f=>f.value.trim().replace(/[ \u00a0\u202f]/g,'').replace(',','.'));
+  if(values.some(s=>s&&!/^\d{1,11}(\.\d{1,2})?$/.test(s))){total.textContent='Проверьте суммы. Укажите рубли и до двух цифр копеек.';return null}
+  if(values.includes('')){total.textContent='Итого пока неизвестно';return null}
+  const n=values.reduce((a,s)=>a+Math.round(Number(s)*100),0);total.textContent='Итого за срок · '+rub(n);return n
+ });
+ const [a,b]=totals;
+ document.querySelector('#summary').textContent=totals.includes(null)?'Уточните все обязательные платежи по обеим сметам.':a===b?'Суммы совпадают. Сравните состав предложений.':'Предложение '+(a<b?'А':'Б')+' стоит на '+rub(Math.abs(a-b))+' меньше за этот срок.';
+}
+document.addEventListener('input',update);
+document.querySelector('button').onclick=()=>{for(const p of panels)for(const f of p.fields)f.value='';update();panels[0].fields[0].focus()};
+update();
+</script></html>
